@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Quiz Rewards Demo — Safe Skill-Based Earning</title>
+<style>
+  :root{--bg:#0f1724;--card:#071128;--muted:#9fb3c8;--accent:#06b6d4;--success:#16a34a;--danger:#ef4444}
+  body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(180deg,#071428,#071022);color:#e6eef6}
+  .wrap{max-width:1000px;margin:24px auto;padding:18px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .logo{font-weight:800;display:flex;gap:10px;align-items:center}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:16px;border-radius:10px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+  .grid{display:grid;grid-template-columns:280px 1fr;gap:14px}
+  nav .item{padding:10px;border-radius:8px;cursor:pointer;color:var(--muted);margin-bottom:6px}
+  nav .item:hover{background:rgba(255,255,255,0.02)}
+  .small{font-size:13px;color:var(--muted)}
+  input,select,textarea,button{font-family:inherit}
+  input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;margin-top:6px}
+  button{padding:10px 12px;border-radius:8px;border:none;background:var(--accent);color:#022;cursor:pointer;font-weight:700}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+  .hidden{display:none}
+  .balance{font-weight:800;color:var(--accent);font-size:20px}
+  .quiz-card{display:flex;flex-direction:column;gap:10px}
+  .option{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+  .option:hover{background:rgba(255,255,255,0.02)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px}
+  footer{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .toast{position:fixed;right:16px;bottom:16px;background:rgba(2,6,23,0.9);padding:10px 14px;border-radius:8px;border-left:4px solid var(--accent)}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo"><div style="font-size:20px">🏆</div><div>ArenaQuiz — Reward Coins</div></div>
+      <div id="headerRight" style="display:flex;gap:10px;align-items:center">
+        <div class="small">Balance: <span id="hdrBal" class="balance">$0</span></div>
+        <div id="authButtons"><button onclick="showPage('auth')">Login / Signup</button></div>
+        <div id="userMenu" class="hidden">
+          <button class="btn-ghost" onclick="showPage('profile')">Profile</button>
+          <button onclick="logout()" class="btn-ghost">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- left nav -->
+      <aside>
+        <div class="card">
+          <div id="leftUser">Hello, Guest</div>
+          <div class="small" style="margin-top:6px">Demo Reward System (No real money)</div>
+          <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+          <nav>
+            <div class="item" onclick="showPage('dashboard')">🏠 Dashboard</div>
+            <div class="item" onclick="showPage('quiz')">🧠 Play Quiz</div>
+            <div class="item" onclick="showPage('deposit')">💳 Buy Coins</div>
+            <div class="item" onclick="showPage('redeem')">🎁 Redeem</div>
+            <div class="item" onclick="showPage('history')">📜 History</div>
+            <div class="item" onclick="showPage('referral')">🔗 Referral</div>
+            <div class="item" onclick="showPage('admin')"⚙️ Admin Panel</div>
+          </nav>
+        </div>
+        <div style="height:12px"></div>
+        <div class="card small">
+          <div><strong>Safe Model:</strong></div>
+          <div>Skill-based quiz → win coins → redeem vouchers (Paytm/Amazon).</div>
+          <div style="margin-top:6px"><em>Legal tip:</em> Do KYC for withdrawals above thresholds.</div>
+        </div>
+      </aside>
+
+      <!-- main content -->
+      <section>
+        <!-- Auth -->
+        <div id="page-auth" class="card">
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:260px">
+              <h3>Login</h3>
+              <div class="small">Email</div><input id="loginEmail">
+              <div class="small">Password</div><input id="loginPass" type="password">
+              <div style="margin-top:10px"><button onclick="login()">Login</button> <button class="btn-ghost" onclick="showReset()">Forgot?</button></div>
+            </div>
+            <div style="width:1px;background:rgba(255,255,255,0.03)"></div>
+            <div style="flex:1;min-width:260px">
+              <h3>Signup</h3>
+              <div class="small">Name</div><input id="signupName">
+              <div class="small">Email</div><input id="signupEmail">
+              <div class="small">Mobile</div><input id="signupMobile">
+              <div class="small">Password</div><input id="signupPass" type="password">
+              <div style="margin-top:10px"><button onclick="signup()">Signup & Get 100 Coins</button></div>
+            </div>
+          </div>
+
+          <div id="resetArea" class="hidden" style="margin-top:12px">
+            <h4>Reset Password (Demo)</h4>
+            <div class="small">Enter email to receive a demo token</div>
+            <input id="resetEmail"><div style="margin-top:8px"><button onclick="sendReset()">Send Token</button> <button class="btn-ghost" onclick="showResetForm()">I have token</button></div>
+          </div>
+
+          <div id="resetForm" class="hidden" style="margin-top:12px">
+            <div class="small">Email</div><input id="resetEmail2">
+            <div class="small">Token</div><input id="resetToken">
+            <div class="small">New password</div><input id="resetNewPass" type="password">
+            <div style="margin-top:8px"><button onclick="resetPassword()">Reset</button></div>
+          </div>
+        </div>
+
+        <!-- dashboard -->
+        <div id="page-dashboard" class="card hidden">
+          <h3>Dashboard</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="small">Welcome, <span id="dashName">Guest</span></div>
+              <div style="margin-top:6px">Your demo coin balance:</div>
+              <div class="balance" id="dashBalance">$0</div>
+            </div>
+            <div>
+              <div class="small">Quick Actions</div>
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <button onclick="showPage('quiz')">Play Quiz</button>
+                <button class="btn-ghost" onclick="showPage('deposit')">Buy Coins</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- quiz -->
+        <div id="page-quiz" class="card hidden">
+          <h3>Quick Quiz — Win Coins</h3>
+          <div class="small">Each correct answer awards coins. Choose difficulty to increase reward.</div>
+          <div style="margin-top:12px;display:flex;gap:12px;align-items:center">
+            <label class="small">Difficulty</label>
+            <select id="quizDiff"><option value="easy">Easy (+10)</option><option value="med">Medium (+25)</option><option value="hard">Hard (+50)</option></select>
+            <button onclick="startQuiz()">Start Quiz</button>
+          </div>
+          <div id="quizArea" style="margin-top:12px"></div>
+        </div>
+
+        <!-- buy coins (deposit simulated) -->
+        <div id="page-deposit" class="card hidden">
+          <h3>Buy Coins (Demo)</h3>
+          <div class="small">This is simulated. In production integrate Razorpay/Stripe.</div>
+          <div class="small">Amount ($)</div><input id="buyAmt" type="number" value="100" min="10">
+          <div style="margin-top:8px"><button onclick="buyCoins()">Buy (Simulate)</button></div>
+        </div>
+
+        <!-- redeem -->
+        <div id="page-redeem" class="card hidden">
+          <h3>Redeem Coins for Vouchers</h3>
+          <div class="small">Redeem rules: minimum 200 coins for voucher. Admin must approve requests.</div>
+          <div class="small">Voucher Type</div>
+          <select id="voucherType"><option value="paytm">Paytm ₹100 (cost 200)</option><option value="amazon">Amazon ₹100 (cost 200)</option></select>
+          <div style="margin-top:8px"><button onclick="requestRedeem()">Request Redeem</button></div>
+
+          <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+          <h4>My Redeem Requests</h4>
+          <table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead><tbody id="redeemList"></tbody></table>
+        </div>
+
+        <!-- history -->
+        <div id="page-history" class="card hidden">
+          <h3>Transaction History</h3>
+          <table><thead><tr><th>Date</th><th>Type</th><th>Coins</th></tr></thead><tbody id="histTable"></tbody></table>
+        </div>
+
+        <!-- referral -->
+        <div id="page-referral" class="card hidden">
+          <h3>Referral</h3>
+          <div class="small">Share link: when friend signs up using your code, both get +20 coins.</div>
+          <div style="margin-top:8px"><input id="refLink" readonly></div>
+          <div style="margin-top:8px"><button onclick="copyRef()">Copy Link</button></div>
+        </div>
+
+        <!-- profile -->
+        <div id="page-profile" class="card hidden">
+          <h3>Profile</h3>
+          <div class="small">Name</div><input id="profName">
+          <div class="small">Email</div><input id="profEmail" disabled>
+          <div class="small">Mobile</div><input id="profMobile">
+          <div style="margin-top:8px"><button onclick="saveProfile()">Save</button></div>
+        </div>
+
+        <!-- admin -->
+        <div id="page-admin" class="card hidden">
+          <h3>Admin Panel</h3>
+          <div class="small">(Use seeded admin: admin@demo / admin123)</div>
+          <hr style="margin:8px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+          <h4>Redeem Requests</h4>
+          <table><thead><tr><th>User</th><th>Voucher</th><th>Cost</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminRedeems"></tbody></table>
+          <hr style="margin:8px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)">
+          <h4>Users</h4>
+          <table><thead><tr><th>Name</th><th>Email</th><th>Coins</th><th>Action</th></tr></thead><tbody id="adminUsers"></tbody></table>
+        </div>
+
+        <footer class="small">Demo application — no real money. To convert to production, integrate payment gateway, KYC provider, and legal compliance.</footer>
+      </section>
+    </div>
+  </div>
+
+  <div id="toastBox"></div>
+
+<script>
+/* -------------------------
+   Simple localStorage DB
+   ------------------------- */
+const LS_USERS = 'rq_users_v1';
+const LS_REDEEMS = 'rq_redeems_v1';
+
+function loadUsers(){ return JSON.parse(localStorage.getItem(LS_USERS) || '[]'); }
+function saveUsers(u){ localStorage.setItem(LS_USERS, JSON.stringify(u)); }
+function loadRedeems(){ return JSON.parse(localStorage.getItem(LS_REDEEMS) || '[]'); }
+function saveRedeems(r){ localStorage.setItem(LS_REDEEMS, JSON.stringify(r)); }
+
+function uid(){ return 'id_'+Math.random().toString(36).slice(2,10); }
+function now(){ return new Date().toLocaleString(); }
+function toast(msg, t='info'){ const el=document.createElement('div'); el.className='toast'; el.innerText=msg; el.style.borderLeft = t==='error' ? '4px solid #ef4444' : '4px solid #06b6d4'; document.getElementById('toastBox').appendChild(el); setTimeout(()=>el.remove(),3000); }
+
+/* Seed demo users if empty */
+(function seed(){
+  if(!loadUsers().length){
+    const users = [
+      {id:uid(),name:'Alice',email:'alice@demo.com',pass:'alice123',mobile:'9999990001',coins:150,ref:'ALICE01',referredBy:null,history:[]},
+      {id:uid(),name:'Bob',email:'bob@demo.com',pass:'bob123',mobile:'9999990002',coins:300,ref:'BOB02',referredBy:null,history:[]},
+      {id:uid(),name:'Admin',email:'admin@demo.com',pass:'admin123',mobile:'0000000000',coins:1000,ref:'ADMIN1',referredBy:null,isAdmin:true,history:[]}
+    ];
+    saveUsers(users);
+  }
+})();
+
+/* State */
+let currentUser = null;
+renderAuthState();
+
+/* -------------------------
+   Pages
+   ------------------------- */
+function showPage(page){
+  const pages = ['auth','dashboard','quiz','deposit','redeem','history','referral','profile','admin'];
+  pages.forEach(p=>document.getElementById('page-'+p).classList.add('hidden'));
+  document.getElementById('page-'+page).classList.remove('hidden');
+  if(page==='dashboard') renderDashboard();
+  if(page==='history') renderHistory();
+  if(page==='redeem') renderRedeemList();
+  if(page==='referral') renderRef();
+  if(page==='admin') renderAdmin();
+  if(page==='quiz') document.getElementById('quizArea').innerHTML='';
+}
+
+/* -------------------------
+   Auth
+   ------------------------- */
+function signup(){
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim().toLowerCase();
+  const mobile = document.getElementById('signupMobile').value.trim();
+  const pass = document.getElementById('signupPass').value;
+  if(!name||!email||!pass){ toast('Fill required','error'); return; }
+  const users = loadUsers();
+  if(users.find(u=>u.email===email)){ toast('User exists','error'); return; }
+  const ref = (name.slice(0,4).toUpperCase()+Math.floor(Math.random()*90+10));
+  const user = {id:uid(),name,email,pass,mobile,coins:100,ref,referredBy:null,history:[]};
+  // apply referral if present in URL session
+  const pendingRef = sessionStorage.getItem('ref_pending');
+  if(pendingRef){
+    const refUser = users.find(u => u.ref === pendingRef);
+    if(refUser){
+      user.referredBy = refUser.id;
+      user.coins += 20;
+      refUser.coins += 20;
+      refUser.history.push({date: now(), type:'referral_bonus',coins:+20});
+      saveUsers(users); // save referrer increment
+      toast('Referral bonus applied (+20 each)','info');
+    }
+    sessionStorage.removeItem('ref_pending');
+  }
+  users.push(user); saveUsers(users);
+  toast('Signup successful — 100 coins credited','success');
+  // clear fields
+  document.getElementById('signupName').value=''; document.getElementById('signupEmail').value=''; document.getElementById('signupPass').value=''; document.getElementById('signupMobile').value='';
+}
+
+function login(){
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pass = document.getElementById('loginPass').value;
+  const users = loadUsers();
+  const u = users.find(x=>x.email===email && x.pass===pass);
+  if(!u){ toast('Invalid cred','error'); return; }
+  currentUser = u; renderAuthState(); toast('Welcome '+u.name,'success'); showPage('dashboard');
+}
+
+/* Reset demo */
+function showReset(){ document.getElementById('resetArea').classList.remove('hidden'); }
+function sendReset(){
+  const em = document.getElementById('resetEmail').value.trim().toLowerCase();
+  const users = loadUsers(); const u = users.find(x=>x.email===em);
+  if(!u){ toast('No user found','error'); return; }
+  u.resetToken = Math.random().toString(36).slice(2,8).toUpperCase(); saveUsers(users);
+  document.getElementById('resetForm').classList.remove('hidden'); document.getElementById('resetEmail2').value = em;
+  toast('Demo token: '+u.resetToken,'info');
+}
+function showResetForm(){ document.getElementById('resetForm').classList.remove('hidden'); }
+function resetPassword(){
+  const em = document.getElementById('resetEmail2').value.trim().toLowerCase();
+  const token = document.getElementById('resetToken').value.trim();
+  const np = document.getElementById('resetNewPass').value;
+  const users = loadUsers(); const u = users.find(x=>x.email===em && x.resetToken===token);
+  if(!u){ toast('Invalid token','error'); return; }
+  u.pass = np; delete u.resetToken; saveUsers(users); toast('Password reset','success'); document.getElementById('resetForm').classList.add('hidden'); document.getElementById('resetArea').classList.add('hidden');
+}
+
+/* logout and state */
+function logout(){ currentUser = null; renderAuthState(); showPage('auth'); toast('Logged out','info'); }
+function renderAuthState(){
+  if(currentUser){
+    document.getElementById('authButtons').classList.add('hidden'); document.getElementById('userMenu').classList.remove('hidden');
+    document.getElementById('leftUser').innerText = 'Hello, '+currentUser.name;
+    document.getElementById('hdrBal').innerText = '$'+(currentUser.coins||0);
+  } else {
+    document.getElementById('authButtons').classList.remove('hidden'); document.getElementById('userMenu').classList.add('hidden');
+    document.getElementById('leftUser').innerText = 'Hello, Guest';
+    document.getElementById('hdrBal').innerText = '$0';
+  }
+}
+
+/* -------------------------
+   Dashboard & Profile
+   ------------------------- */
+function renderDashboard(){
+  if(!currentUser){ toast('Login first','error'); showPage('auth'); return; }
+  document.getElementById('dashName').innerText = currentUser.name;
+  document.getElementById('dashBalance').innerText = '$'+currentUser.coins;
+  document.getElementById('hdrBal').innerText = '$'+currentUser.coins;
+}
+function saveProfile(){
+  if(!currentUser){ toast('Login first','error'); return; }
+  const name = document.getElementById('profName').value.trim(); const mobile = document.getElementById('profMobile').value.trim();
+  const users = loadUsers(); let u = users.find(x=>x.id===currentUser.id);
+  u.name = name||u.name; u.mobile = mobile||u.mobile; saveUsers(users); currentUser = u; renderAuthState(); toast('Profile saved','success');
+}
+function populateProfile(){
+  if(!currentUser) return;
+  document.getElementById('profName').value = currentUser.name;
+  document.getElementById('profEmail').value = currentUser.email;
+  document.getElementById('profMobile').value = currentUser.mobile||'';
+}
+
+/* -------------------------
+   Quiz Logic (simple MCQ)
+   ------------------------- */
+const QUESTIONS = [
+  {q:'Capital of India?',opts:['Mumbai','New Delhi','Kolkata','Chennai'],ans:1},
+  {q:'5 + 7 = ?',opts:['10','12','13','14'],ans:1},
+  {q:'Largest planet?',opts:['Earth','Mars','Jupiter','Venus'],ans:2},
+  {q:'Who wrote "Ramayana"?',opts:['Valmiki','Ved Vyas','Tulsidas','Kalidasa'],ans:0},
+  {q:'HTML stands for?',opts:['Hyper Trainer Text','HyperText Markup Language','Home Tool Markup','None'],ans:1}
+];
+
+let quizState = null;
+function startQuiz(){
+  if(!currentUser){ toast('Login first to play','error'); showPage('auth'); return; }
+  const diff = document.getElementById('quizDiff').value;
+  let reward = diff==='easy'?10:diff==='med'?25:50;
+  // pick 3 random questions
+  const qs = QUESTIONS.sort(()=>0.5-Math.random()).slice(0,3);
+  quizState = {qs,idx:0,score:0,reward};
+  renderQuestion();
+}
+function renderQuestion(){
+  const area = document.getElementById('quizArea'); area.innerHTML='';
+  if(!quizState) return;
+  const cur = quizState.qs[quizState.idx];
+  const div = document.createElement('div'); div.className='quiz-card';
+  div.innerHTML = `<div><strong>Q${quizState.idx+1}:</strong> ${cur.q}</div>`;
+  cur.opts.forEach((o,i)=>{
+    const opt = document.createElement('div'); opt.className='option'; opt.innerText = o;
+    opt.onclick = ()=>{ if(i===cur.ans){ quizState.score++; toast('Correct!','success'); } else toast('Wrong','danger'); quizState.idx++; if(quizState.idx<quizState.qs.length) renderQuestion(); else finishQuiz(); };
+    div.appendChild(opt);
+  });
+  area.appendChild(div);
+}
+function finishQuiz(){
+  const area = document.getElementById('quizArea'); area.innerHTML='';
+  const correct = quizState.score; const total = quizState.qs.length; const base = quizState.reward;
+  const earned = Math.round((correct/total)*base);
+  // credit coins
+  const users = loadUsers(); const u = users.find(x=>x.id===currentUser.id);
+  u.coins = (u.coins||0) + earned;
+  u.history.push({date: now(), type:'quiz_win', coins:earned, detail:`${correct}/${total}`});
+  saveUsers(users); currentUser = u; renderAuthState(); renderDashboard(); renderHistory();
+  area.innerHTML = `<div class="small">You answered ${correct}/${total}. Earned <strong>$${earned}</strong></div><div style="margin-top:8px"><button onclick="startQuiz()">Play Again</button></div>`;
+  quizState = null;
+  toast(`Quiz finished — you earned $${earned}`,'success');
+}
+
+/* -------------------------
+   Buy Coins (simulated)
+   ------------------------- */
+function buyCoins(){
+  if(!currentUser){ toast('Login first','error'); showPage('auth'); return; }
+  const amt = Number(document.getElementById('buyAmt').value) || 0;
+  if(amt<=0){ toast('Enter amount','error'); return; }
+  const users = loadUsers(); const u = users.find(x=>x.id===currentUser.id);
+  u.coins = (u.coins||0) + amt;
+  u.history.push({date: now(), type:'purchase', coins:amt});
+  saveUsers(users); currentUser = u; renderAuthState(); renderDashboard(); renderHistory(); toast('Coins purchased (sim) +$'+amt,'success');
+}
+
+/* -------------------------
+   Redeem flow
+   ------------------------- */
+function requestRedeem(){
+  if(!currentUser){ toast('Login first','error'); showPage('auth'); return; }
+  const type = document.getElementById('voucherType').value;
+  const cost = 200; // example cost for voucher 100
+  if((currentUser.coins||0) < cost){ toast('Insufficient coins for this voucher','error'); return; }
+  // create request (pending)
+  const req = {id:uid(),userId:currentUser.id,userName:currentUser.name,type,cost,status:'pending',date:now()};
+  const r = loadRedeems(); r.push(req); saveRedeems(r);
+  // record history pending
+  const users = loadUsers(); const u = users.find(x=>x.id===currentUser.id);
+  u.history.push({date: now(), type:'redeem_request', coins:-cost, status:'pending'});
+  saveUsers(users); currentUser = u; renderRedeemList(); renderHistory(); renderAuthState(); toast('Redeem requested — admin approval pending','info');
+}
+function renderRedeemList(){
+  const tbody = document.getElementById('redeemList'); tbody.innerHTML='';
+  const r = loadRedeems().filter(x=>x.userId=== (currentUser?currentUser.id:null));
+  r.forEach(rr=>{ tbody.innerHTML += `<tr><td>${rr.date}</td><td>${rr.type}</td><td>$${rr.cost}</td><td>${rr.status}</td></tr>` });
+}
+
+/* Admin approve/reject */
+function renderAdmin(){
+  // only allow if logged in admin
+  if(!currentUser || !currentUser.isAdmin){ toast('Admin login required','error'); showPage('auth'); return; }
+  // render redeems
+  const tbody = document.getElementById('adminRedeems'); tbody.innerHTML='';
+  const redeems = loadRedeems();
+  redeems.forEach(r=>{
+    const user = loadUsers().find(u=>u.id===r.userId) || {name:r.userName};
+    tbody.innerHTML += `<tr><td>${user.name}</td><td>${r.type}</td><td>$${r.cost}</td><td>${r.status}</td><td>${r.status==='pending'?`<button onclick="adminApprove('${r.id}')">Approve</button> <button class="btn-ghost" onclick="adminReject('${r.id}')">Reject</button>`:r.status}</td></tr>`;
+  });
+  // render users
+  const ut = document.getElementById('adminUsers'); ut.innerHTML='';
+  loadUsers().forEach(u=>{
+    ut.innerHTML += `<tr><td>${u.name}</td><td>${u.email}</td><td>$${u.coins||0}</td><td>${u.isAdmin?'<em>Admin</em>':`<button onclick="adminAddCoins('${u.id}',50)">+50</button>`}</td></tr>`;
+  });
+}
+function adminApprove(id){
+  const redeems = loadRedeems(); const r = redeems.find(x=>x.id===id); if(!r) return;
+  r.status = 'approved'; saveRedeems(redeems);
+  // deduct cost from user (if not already deducted) and add history final
+  const users = loadUsers(); const u = users.find(x=>x.id===r.userId);
+  if(u){
+    // find first pending redeem_request history and mark complete; if none, deduct now
+    let found = false;
+    for(let h of u.history){ if(h.type==='redeem_request' && h.status==='pending'){ h.status='approved'; found=true; break; } }
+    if(!found){ u.coins = Math.max(0,(u.coins||0)-r.cost); u.history.push({date:now(),type:'redeem',coins:-r.cost,status:'completed'}); }
+    saveUsers(users);
+  }
+  renderAdmin(); renderRedeemList(); renderHistory(); renderAuthState();
+  toast('Redeem approved — send voucher to user via email (demo)','success');
+}
+function adminReject(id){
+  const redeems = loadRedeems(); const r = redeems.find(x=>x.id===id); if(!r) return;
+  r.status = 'rejected'; saveRedeems(redeems);
+  // refund coins back if previously deduced in pending history: mark pending history rejected and refund
+  const users = loadUsers(); const u = users.find(x=>x.id===r.userId);
+  if(u){
+    for(let h of u.history){ if(h.type==='redeem_request' && h.status==='pending'){ h.status='rejected'; u.coins = (u.coins||0) + r.cost; break; } }
+    saveUsers(users);
+  }
+  renderAdmin(); renderRedeemList(); renderHistory(); renderAuthState();
+  toast('Redeem rejected — coins refunded','info');
+}
+function adminAddCoins(uid,amt){
+  const users = loadUsers(); const u = users.find(x=>x.id===uid); if(!u) return;
+  u.coins = (u.coins||0)+amt; u.history.push({date:now(),type:'admin_credit',coins:amt}); saveUsers(users); renderAdmin(); renderAuthState(); toast('Credited $'+amt+' to '+u.name,'success');
+}
+
+/* -------------------------
+   History & Referral
+   ------------------------- */
+function renderHistory(){
+  if(!currentUser) return;
+  const body = document.getElementById('histTable'); body.innerHTML='';
+  (currentUser.history||[]).slice().reverse().forEach(h=>{
+    body.innerHTML += `<tr><td>${h.date}</td><td>${h.type}</td><td>${h.coins>0?'+$'+h.coins:(h.coins?String(h.coins):'')}</td></tr>`;
+  });
+}
+function renderRef(){
+  if(!currentUser){ toast('Login first','error'); showPage('auth'); return; }
+  const link = location.origin + location.pathname + '?ref=' + currentUser.ref;
+  document.getElementById('refLink').value = link;
+}
+function copyRef(){ navigator.clipboard.writeText(document.getElementById('refLink').value).then(()=>toast('Referral copied','success')); }
+
+/* -------------------------
+   Page init helpers
+   ------------------------- */
+function renderRedeemListOnLoad(){ /* nothing */ }
+function renderHistoryOnLoad(){ /* nothing */ }
+
+/* -------------------------
+   Misc: when page loads with ref param
+   ------------------------- */
+(function handleRef(){
+  const params = new URLSearchParams(location.search);
+  const r = params.get('ref');
+  if(r){ sessionStorage.setItem('ref_pending', r); toast('Referral detected: '+r,'info'); }
+})();
+
+/* On login set currentUser object to live copy */
+(function trackCurrent(){
+  // nothing; on login we set currentUser to reference from loadUsers
+})();
+
+/* show auth page first */
+showPage('auth');
+
+/* When switching to profile populate fields */
+document.querySelectorAll('[onclick^="showPage"]').forEach(btn=>{
+  btn.addEventListener('click', e=>{
+    const page = btn.getAttribute('onclick').match(/'([^']+)'/)[1];
+    if(page==='profile') populateProfile();
+    if(page==='admin') renderAdmin();
+  });
+});
+</script>
+</body>
+</html>
